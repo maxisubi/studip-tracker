@@ -1,0 +1,9 @@
+{
+  "name": "Stud.IP & eCampus Tracker",
+  "short_name": "Stud.IP Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "description": "Abgaben, Anmeldungen, Termine & Ankündigungen aus Stud.IP auf einen Blick."
+}

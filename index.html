@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Stud.IP" />
+  <title>Stud.IP &amp; eCampus Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">sIP</div>
+        <div>
+          <h1>Stud.IP Tracker</h1>
+          <p class="subtitle">Abgaben, Anmeldungen, Termine &amp; Ankündigungen</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="demo-pill" id="dataModePill" title="Aktuell mit lokalen Beispieldaten">
+          <span class="dot"></span> Beispieldaten
+        </span>
+        <button class="btn btn-ghost" id="btnIcsModal" title="Stud.IP .ics-Kalender importieren">
+          📅 Stud.IP verbinden
+        </button>
+        <button class="btn btn-ghost icon-only" id="btnTheme" title="Hell-/Dunkelmodus wechseln" aria-label="Farbschema wechseln">
+          🌙
+        </button>
+        <button class="btn btn-primary" id="btnNewTask">
+          + Neuer Eintrag
+        </button>
+      </div>
+    </header>
+
+    <!-- Next Deadline Spotlight + KPIs -->
+    <section class="overview-grid" aria-label="Übersicht">
+      <div class="spotlight-card" id="spotlightCard">
+        <div class="spotlight-header">
+          <span class="spotlight-label" id="spotlightLabel">NÄCHSTE FRIST / TERMIN</span>
+          <span class="urgency-badge" id="spotlightBadge">Lädt…</span>
+        </div>
+        <h2 class="spotlight-title" id="spotlightTitle">Keine offenen Fristen</h2>
+        <p class="spotlight-meta" id="spotlightMeta">Alles erledigt – stark!</p>
+        <div class="countdown-hero" id="spotlightCountdown" aria-live="polite">
+          <div class="cd-unit"><span id="cdDays">00</span><small>Tage</small></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span id="cdHours">00</span><small>Std</small></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span id="cdMins">00</span><small>Min</small></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span id="cdSecs">00</span><small>Sek</small></div>
+        </div>
+      </div>
+
+      <div class="kpi-stack">
+        <div class="kpi-card kpi-critical">
+          <span class="kpi-label">Kritisch / Überfällig (&lt; 24h)</span>
+          <strong class="kpi-value" id="kpiCritical">0</strong>
+        </div>
+        <div class="kpi-card kpi-urgent">
+          <span class="kpi-label">Dringend (1–3 Tage)</span>
+          <strong class="kpi-value" id="kpiUrgent">0</strong>
+        </div>
+        <div class="kpi-card kpi-news">
+          <span class="kpi-label">Ungelesene Ankündigungen</span>
+          <strong class="kpi-value" id="kpiNews">0</strong>
+        </div>
+        <div class="kpi-card kpi-progress">
+          <div class="kpi-progress-top">
+            <span class="kpi-label">Erledigt</span>
+            <strong id="kpiProgressText">0 / 0</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="kpiProgressBar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls: Search, Module Chips, Category, Status & Sort -->
+    <section class="controls-bar" aria-label="Filter und Sortierung">
+      <div class="controls-row">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input type="search" id="searchInput" placeholder="Titel, Modul, Kürzel oder Notiz suchen…" />
+        </div>
+
+        <div class="select-group">
+          <select id="categoryFilter" aria-label="Nach Kategorie filtern">
+            <option value="ALL">Alle Kategorien</option>
+            <option value="Abgabe">📄 Abgaben</option>
+            <option value="Anmeldung">📝 Anmeldungen</option>
+            <option value="Termin">📅 Termine</option>
+            <option value="Ankündigung">📢 Ankündigungen</option>
+          </select>
+
+          <select id="statusFilter" aria-label="Nach Status filtern">
+            <option value="open">Nur Offene / Neu</option>
+            <option value="urgent">Nur Dringend (&lt; 3 Tage)</option>
+            <option value="all">Alle anzeigen</option>
+            <option value="done">Nur Erledigte</option>
+          </select>
+
+          <select id="sortSelect" aria-label="Sortierung">
+            <option value="dueAsc">Dringlichkeit / Frist</option>
+            <option value="dueDesc">Späteste zuerst</option>
+            <option value="module">Nach Modul (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="module-chips" id="moduleChips" role="group" aria-label="Nach Modul filtern">
+        <!-- Dynamically filled -->
+      </div>
+    </section>
+
+    <!-- Deadlines List -->
+    <main>
+      <div class="list-header">
+        <h3 id="listHeading">Offene Einträge</h3>
+        <span class="result-count" id="resultCount">0 Einträge</span>
+      </div>
+
+      <div class="deadlines-grid" id="deadlinesList">
+        <!-- Cards rendered via JS -->
+      </div>
+
+      <div class="empty-state hidden" id="emptyState">
+        <div class="empty-icon">🎉</div>
+        <h4>Keine passenden Einträge gefunden</h4>
+        <p>Ändere den Filter oder füge einen neuen Eintrag hinzu.</p>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>Gespeichert lokal im Browser · Bereit für Stud.IP-Sync &amp; Push</span>
+      <button class="btn-link" id="btnResetDemo">Beispieldaten zurücksetzen</button>
+    </footer>
+  </div>
+
+  <!-- Modal: Add / Edit Task -->
+  <div class="modal-backdrop hidden" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="taskModalTitle">Neuer Eintrag</h3>
+        <button class="btn btn-ghost icon-only" data-close="taskModal" aria-label="Schließen">✕</button>
+      </div>
+      <form id="taskForm">
+        <input type="hidden" id="taskId" />
+        <div class="form-group">
+          <label for="taskTitle">Titel *</label>
+          <input type="text" id="taskTitle" required placeholder="z. B. Übungsblatt 08 oder Klausuranmeldung" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="taskModule">Modul *</label>
+            <input type="text" id="taskModule" list="moduleSuggestions" required placeholder="z. B. Informatik 1" />
+            <datalist id="moduleSuggestions"></datalist>
+          </div>
+          <div class="form-group">
+            <label for="taskCategory">Kategorie *</label>
+            <select id="taskCategory">
+              <option value="Abgabe">📄 Abgabe</option>
+              <option value="Anmeldung">📝 Anmeldung</option>
+              <option value="Termin">📅 Termin</option>
+              <option value="Ankündigung">📢 Ankündigung</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="taskDue" id="taskDueLabel">Frist / Termin *</label>
+          <input type="datetime-local" id="taskDue" required />
+        </div>
+
+        <div class="form-group">
+          <label for="taskNotes">Details / Notizen</label>
+          <textarea id="taskNotes" rows="3" placeholder="z. B. Raumänderung, Abgabeformat oder Link zur Anmeldung"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="taskModal">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Stud.IP Connection / .ics Import -->
+  <div class="modal-backdrop hidden" id="icsModal" role="dialog" aria-modal="true" aria-labelledby="icsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="icsModalTitle">Stud.IP verbinden (Kalender-Import)</h3>
+        <button class="btn btn-ghost icon-only" data-close="icsModal" aria-label="Schließen">✕</button>
+      </div>
+      <div class="ics-body">
+        <p class="ics-intro">
+          Du kannst schon jetzt deinen <strong>Stud.IP iCal-Export (<code>.ics</code>)</strong> hier reinziehen. Automatischer Live-Sync inkl. <strong>Ankündigungen &amp; Handy-Push</strong> folgt im nächsten Schritt!
+        </p>
+
+        <div class="dropzone" id="icsDropzone">
+          <input type="file" id="icsFileInput" accept=".ics,text/calendar" hidden />
+          <div class="dropzone-icon">📂</div>
+          <p><strong>.ics-Datei hierher ziehen</strong> oder klicken zum Auswählen</p>
+          <small>Module (MATHE, INF1, DIGI, BWL) werden automatisch erkannt.</small>
+        </div>
+
+        <div class="ics-hint">
+          <strong>Wo finde ich den Export in Stud.IP?</strong>
+          <p>In Stud.IP unter <em>Planer → Kalender → Terminexport / iCal-Export</em> findest du sowohl den <code>.ics</code>-Download als auch deinen persönlichen Abo-Link.</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close="icsModal">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

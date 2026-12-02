@@ -1,0 +1,47 @@
+name: Stud.IP Sync & Telegram Push
+
+on:
+  schedule:
+    # Läuft automatisch alle 30 Minuten
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    # Erlaubt jederzeit einen manuellen Start in GitHub -> Actions
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Stud.IP synchronisieren & Telegram-Push senden
+        env:
+          STUDIP_ICAL_URL: ${{ secrets.STUDIP_ICAL_URL }}
+          IMAP_HOST: ${{ secrets.IMAP_HOST }}
+          IMAP_USER: ${{ secrets.IMAP_USER }}
+          IMAP_PASS: ${{ secrets.IMAP_PASS }}
+          IMAP_FOLDER: ${{ secrets.IMAP_FOLDER }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          APP_URL: ${{ secrets.APP_URL }}
+        run: python scripts/sync_studip.py
+
+      - name: Aktualisierte Daten speichern
+        run: |
+          git config user.name "Stud.IP Sync Bot"
+          git config user.email "actions@github.com"
+          git add data/items.json data/notified.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync Stud.IP data"
+            git push
+          else
+            echo "Keine Änderungen in data/."
+          fi
